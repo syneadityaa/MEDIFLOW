@@ -1,6 +1,13 @@
 
 const API_URL = import.meta.env.VITE_API_URL;
 
+if (!API_URL) {
+  // VITE_ variables are baked in at build time; set it before `vite build`.
+  throw new Error(
+    "VITE_API_URL is not set. Example: https://your-api.example.com/api"
+  );
+}
+
 export async function apiRequest(path, options = {}) {
   const { token, headers, ...rest } = options;
 

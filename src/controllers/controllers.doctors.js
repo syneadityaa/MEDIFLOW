@@ -198,14 +198,24 @@ const getDoctorQueue = async (req, res) => {
 
     // Include booked and checked-in appointments in the projected queue.
     // The active consultation is handled separately.
+    // Ignore stale BOOKED/CHECKED_IN rows from earlier days so they do not
+    // inflate today's estimates. IST midnight = 18:30 UTC the day before.
+    const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+    const nowMs = Date.now();
+    const startOfTodayIST = new Date(
+      Math.floor((nowMs + IST_OFFSET_MS) / 86400000) * 86400000 - IST_OFFSET_MS
+    );
+
     const appointments = await prisma.appointment.findMany({
       where: {
-        slot: {
-          doctorId,
-        },
-        status: {
-          in: ["BOOKED", "CHECKED_IN", "IN_CONSULTATION"],
-        },
+        slot: { doctorId },
+        OR: [
+          { status: "IN_CONSULTATION" },
+          {
+            status: { in: ["BOOKED", "CHECKED_IN"] },
+            slot: { doctorId, startsAt: { gte: startOfTodayIST } },
+          },
+        ],
       },
       select: {
         id: true,
@@ -269,11 +279,17 @@ const getDoctorQueue = async (req, res) => {
         )
       : 0;
 
+    // If the consultation has run past the average, assume a few more
+    // minutes instead of 0 so waiting estimates do not collapse.
+    const OVERRUN_FLOOR_MINS = 5;
+    const isOverrunning = Boolean(
+      active && activeElapsedMins >= doctor.avgConsultMins
+    );
+
     const remainingMins = active
-      ? Math.max(
-          0,
-          doctor.avgConsultMins - activeElapsedMins
-        )
+      ? isOverrunning
+        ? OVERRUN_FLOOR_MINS
+        : doctor.avgConsultMins - activeElapsedMins
       : 0;
 
     // The projected queue starts after the active consultation's
@@ -316,6 +332,7 @@ const getDoctorQueue = async (req, res) => {
 
     return res.status(200).json({
       success: true,
+      generatedAt: new Date(now).toISOString(),
       doctorId: doctor.id,
       averageConsultationMins: doctor.avgConsultMins,
 
@@ -325,6 +342,7 @@ const getDoctorQueue = async (req, res) => {
             startedAt: active.startedAt,
             elapsedMins: Math.floor(activeElapsedMins),
             estimatedRemainingMins: Math.ceil(remainingMins),
+            isOverrunning,
           }
         : null,
 

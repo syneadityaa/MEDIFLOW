@@ -5,7 +5,11 @@
   "main": "index.js",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "nodemon src/server.js"
+    "dev": "nodemon src/server.js",
+    "build": "prisma generate",
+    "migrate:deploy": "prisma migrate deploy",
+    "seed:doctors": "node src/seed-doctors.js",
+    "seed:slots": "node src/seed-slots.js"
   },
   "repository": {
     "type": "git",

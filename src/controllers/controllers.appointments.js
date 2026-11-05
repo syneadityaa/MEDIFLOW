@@ -146,12 +146,24 @@ const checkInAppointment = async (req, res, next) => {
       });
     }
 
-    const updatedAppointment = await prisma.appointment.update({
-      where: { id: appointmentId },
+    // Conditional update so a concurrent cancel cannot be overwritten.
+    const claimed = await prisma.appointment.updateMany({
+      where: { id: appointmentId, patientId, status: "BOOKED" },
       data: {
         status: "CHECKED_IN",
         checkedInAt: new Date(),
       },
+    });
+
+    if (claimed.count === 0) {
+      return res.status(409).json({
+        success: false,
+        message: "Appointment status changed; please refresh and try again",
+      });
+    }
+
+    const updatedAppointment = await prisma.appointment.findUnique({
+      where: { id: appointmentId },
     });
 
     return res.status(200).json({
@@ -452,6 +464,23 @@ const markNoShow = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "This appointment cannot be marked as no-show",
+      });
+    }
+
+    // Do not allow marking no-show before the slot has started plus a
+    // grace period. NO_SHOW_GRACE_MINS=0 disables the guard.
+    const graceMins = Number.isFinite(Number(process.env.NO_SHOW_GRACE_MINS))
+      && process.env.NO_SHOW_GRACE_MINS !== undefined
+      && process.env.NO_SHOW_GRACE_MINS !== ""
+      ? Number(process.env.NO_SHOW_GRACE_MINS)
+      : 10;
+    const earliest =
+      new Date(appointment.slot.startsAt).getTime() + graceMins * 60000;
+
+    if (graceMins > 0 && Date.now() < earliest) {
+      return res.status(400).json({
+        success: false,
+        message: `A no-show can only be recorded ${graceMins} minutes after the slot start time`,
       });
     }
 

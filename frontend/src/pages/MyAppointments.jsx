@@ -182,6 +182,12 @@ export default function MyAppointments() {
     );
   }, [appointments]);
 
+  // Newest first for the list; the ascending sort above is kept for "next appointment".
+  const displayAppointments = useMemo(
+    () => [...sortedAppointments].reverse(),
+    [sortedAppointments]
+  );
+
   const nextAppointment = useMemo(() => {
     const ongoing = sortedAppointments.find(
       (appointment) => appointment.status === "IN_CONSULTATION"
@@ -202,17 +208,17 @@ export default function MyAppointments() {
   const filteredAppointments = useMemo(() => {
     switch (activeFilter) {
       case "UPCOMING":
-        return sortedAppointments.filter((item) => ACTIVE_STATUSES.includes(item.status));
+        return displayAppointments.filter((item) => ACTIVE_STATUSES.includes(item.status));
       case "COMPLETED":
-        return sortedAppointments.filter((item) => item.status === "DONE");
+        return displayAppointments.filter((item) => item.status === "DONE");
       case "CANCELLED":
-        return sortedAppointments.filter((item) =>
+        return displayAppointments.filter((item) =>
           ["CANCELLED", "NO_SHOW"].includes(item.status)
         );
       default:
-        return sortedAppointments;
+        return displayAppointments;
     }
-  }, [activeFilter, sortedAppointments]);
+  }, [activeFilter, displayAppointments]);
 
   const counts = useMemo(
     () => ({

@@ -2,7 +2,16 @@
 const prisma = require("./config/prisma");
 const bcrypt = require("bcryptjs");
 
-const TEST_PASSWORD = "TestDoctor123!";
+// Never ship a shared, public password. Set SEED_PASSWORD in your env.
+// A demo fallback is used only outside production.
+const TEST_PASSWORD =
+  process.env.SEED_PASSWORD ||
+  (process.env.NODE_ENV === "production" ? null : "TestDoctor123!");
+
+if (!TEST_PASSWORD) {
+  console.error("SEED_PASSWORD must be set to seed doctors in production.");
+  process.exit(1);
+}
 
 async function seedDoctors() {
   try {
@@ -179,7 +188,11 @@ async function seedDoctors() {
 
     console.log("\nDoctor seed completed successfully!");
     console.log(`Total demo doctors: ${testDoctors.length}`);
-    console.log(`Test password for all demo doctors: ${TEST_PASSWORD}`);
+    if (!process.env.SEED_PASSWORD) {
+      console.log(`Demo password for all doctors: ${TEST_PASSWORD}`);
+    } else {
+      console.log("Doctors seeded with the password from SEED_PASSWORD.");
+    }
   } catch (error) {
     console.error("Error seeding doctors:", error);
     process.exitCode = 1;

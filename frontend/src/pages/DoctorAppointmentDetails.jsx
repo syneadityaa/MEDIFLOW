@@ -127,6 +127,13 @@ export default function DoctorAppointmentDetails() {
     fetchAppointment();
   }, [fetchAppointment]);
 
+  // Keep the page current without a manual refresh (every 15 seconds).
+  useEffect(() => {
+    if (actionLoading) return undefined;
+    const timer = setInterval(fetchAppointment, 15000);
+    return () => clearInterval(timer);
+  }, [fetchAppointment, actionLoading]);
+
   async function handleAction(action) {
     if (!appointment || actionLoading) return;
 
@@ -139,10 +146,16 @@ export default function DoctorAppointmentDetails() {
         path: `/appointments/${appointment.id}/complete`,
         successMessage: "Consultation completed successfully.",
       },
+      noShow: {
+        path: `/appointments/${appointment.id}/no-show`,
+        successMessage: "Appointment marked as no-show.",
+        confirm: "Mark this patient as a no-show? This cannot be undone.",
+      },
     };
 
     const config = actionConfig[action];
     if (!config) return;
+    if (config.confirm && !window.confirm(config.confirm)) return;
 
     try {
       setActionLoading(true);
@@ -213,6 +226,7 @@ export default function DoctorAppointmentDetails() {
 
   const canStart = status === "CHECKED_IN";
   const canComplete = status === "IN_CONSULTATION";
+  const canNoShow = status === "BOOKED" || status === "CHECKED_IN";
   const isFinished = ["DONE", "CANCELLED", "NO_SHOW"].includes(status);
 
   const timeline = [
@@ -558,6 +572,16 @@ export default function DoctorAppointmentDetails() {
                         No further consultation actions are available for this appointment.
                       </p>
                     </div>
+                  )}
+
+                  {canNoShow && (
+                    <button
+                      onClick={() => handleAction("noShow")}
+                      disabled={actionLoading}
+                      className="mt-5 w-full rounded-xl border border-rose-200 px-4 py-3 text-sm font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-60"
+                    >
+                      Mark as no-show
+                    </button>
                   )}
 
                   <button

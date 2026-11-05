@@ -216,7 +216,10 @@ export default function DoctorDashboard() {
   }, [navigate]);
 
   useEffect(() => {
-    if (user) loadAppointments();
+    if (!user) return undefined;
+    loadAppointments();
+    const timer = setInterval(() => loadAppointments(false), 15000);
+    return () => clearInterval(timer);
   }, [user, loadAppointments]);
 
   function handleLogout() {

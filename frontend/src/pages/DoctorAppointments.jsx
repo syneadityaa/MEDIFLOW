@@ -250,7 +250,10 @@ export default function DoctorAppointments() {
   }, [navigate]);
 
   useEffect(() => {
-    if (user) loadAppointments();
+    if (!user) return undefined;
+    loadAppointments();
+    const timer = setInterval(() => loadAppointments(true), 15000);
+    return () => clearInterval(timer);
   }, [user, loadAppointments]);
 
   function handleLogout() {
