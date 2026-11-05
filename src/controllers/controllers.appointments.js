@@ -605,6 +605,86 @@ const getDoctorTodayAppointments = async (req, res) => {
   }
 };
 
+
+const getDoctorAppointmentById = async (req, res) => {
+  try {
+    const appointmentId = Number(req.params.id);
+    const doctorUserId = Number(req.user?.id ?? req.user?.userId);
+
+    if (!Number.isInteger(appointmentId) || appointmentId <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid appointment ID is required",
+      });
+    }
+
+    const doctor = await prisma.doctor.findUnique({
+      where: { userId: doctorUserId },
+    });
+
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: "Doctor profile not found",
+      });
+    }
+
+    const appointment = await prisma.appointment.findFirst({
+      where: {
+        id: appointmentId,
+        slot: {
+          doctorId: doctor.id,
+        },
+      },
+      include: {
+        patient: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+        slot: {
+          include: {
+            doctor: {
+              include: {
+                user: {
+                  select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                  },
+                },
+                specialty: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!appointment) {
+      return res.status(404).json({
+        success: false,
+        message: "Appointment not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      appointment: formatAppointment(appointment),
+    });
+  } catch (error) {
+    console.error("Get doctor appointment details error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch appointment details",
+    });
+  }
+};
+
+
 module.exports = {
   bookAppointment,
   checkInAppointment,
@@ -614,4 +694,5 @@ module.exports = {
   markNoShow,
   getMyAppointments,
   getDoctorTodayAppointments,
+  getDoctorAppointmentById
 };

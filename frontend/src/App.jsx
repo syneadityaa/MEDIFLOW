@@ -10,6 +10,8 @@ import MyAppointments from "./pages/MyAppointments";
 import PatientDashboard from "./pages/PatientDashboard";
 import DoctorDashboard from "./pages/DoctorDashboard";
 import QueueTracking from "./pages/QueueTracking";
+import DoctorAppointments from "./pages/DoctorAppointments";
+import DoctorAppointmentDetails from "./pages/DoctorAppointmentDetails";
 
 export default function App() {
   return (
@@ -38,6 +40,14 @@ export default function App() {
           path="/queue/:doctorId"
           element={<QueueTracking />}
         />
+        <Route
+          path="/doctor/appointments"
+          element={<DoctorAppointments />}
+/>
+     <Route
+      path="/doctor/appointments/:appointmentId"
+      element={<DoctorAppointmentDetails />}
+/>
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
