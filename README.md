@@ -1,158 +1,380 @@
-# MediFlow
+ # MediFlow — Smart Doctor Appointment & Queue Management System
 
-A doctor appointment booking system with a **live queue and estimated waiting times**.
+A full-stack healthcare appointment platform that helps patients book doctor appointments, check in at clinics, and track their live queue position with estimated waiting times.
 
-Patients find a doctor, book a slot, check in at the clinic and follow their place in the queue. Doctors see today's appointments and run each consultation, from check-in to completion.
+**Live Demo:** [MediFlow](https://mediflow-delta-seven.vercel.app)  
+**Backend API:** [MediFlow Backend](https://mediflow-backend-pue4.onrender.com)  
+**Health Check:** [API Health](https://mediflow-backend-pue4.onrender.com/health)
 
-> **About the estimates:** waiting times are estimates based on slot times and each doctor's average consultation length. They are not guarantees, and they refer to the wait *at the clinic*, not travel time.
+---
+
+## Overview
+
+MediFlow simplifies the doctor appointment experience by combining appointment booking with real-time queue tracking.
+
+Patients can find doctors, book available slots, check in at the clinic, and monitor their queue position. Doctors can manage their daily appointments and control consultation progress through a dedicated dashboard.
+
+**Important:** Waiting times are estimates based on appointment slot times and each doctor's average consultation duration. They are not guaranteed and represent waiting time at the clinic, not travel time.
 
 ## Features
 
-**Patients**
-- Register and log in
-- Search doctors by specialty
-- Book an available slot (double booking is prevented)
-- Check in, cancel, and view "My Appointments" (newest first)
-- Live queue page with position and estimated wait, refreshed automatically every 15 seconds
+### Patient Features
+- Patient registration and secure login.
+- Search doctors by specialty.
+- View available appointment slots.
+- Book appointments with double-booking prevention.
+- Check in or cancel appointments.
+- View appointment history.
+- Track live queue position and estimated waiting time.
+- Automatic queue refresh every 15 seconds.
 
-**Doctors**
-- Dashboard of today's appointments, refreshed automatically
-- Appointment details with a status timeline
-- Start and complete a consultation
-- Mark a patient as a no-show (allowed only after the slot start plus a grace period)
+### Doctor Features
+- Dedicated doctor dashboard.
+- View today's appointments.
+- Access appointment details and status timelines.
+- Start and complete consultations.
+- Mark patients as no-show after the configured grace period.
+- Automatic dashboard refresh.
 
-## Tech stack
+### Queue Management
+- Dynamic queue position calculation.
+- Estimated waiting time based on consultation duration.
+- PostgreSQL advisory locks to prevent multiple active consultations for the same doctor.
+- Automatic handling of stale bookings.
+- Patients checking in late join behind patients already waiting.
 
-| Layer | Technology |
+## Tech Stack
+
+| Layer | Technologies |
 |---|---|
+| Frontend | React 19, Vite, React Router |
+| Styling | Tailwind CSS 4 |
 | Backend | Node.js, Express 5 |
-| Database | PostgreSQL with Prisma 6 |
-| Auth | JWT, bcryptjs, role-based access (`PATIENT`, `DOCTOR`) |
-| Frontend | React 19, Vite, React Router, Tailwind CSS 4 |
+| Database | PostgreSQL |
+| ORM | Prisma 6 |
+| Authentication | JWT, bcryptjs |
+| Authorization | Role-Based Access Control |
+| Deployment | Vercel, Render |
+| Database Hosting | Neon PostgreSQL |
 
-## How the queue works
+## How the Queue System Works
 
-Appointment status flows through:
+### Appointment Lifecycle
 
-```
+Appointments follow this status flow:
+
+```text
 BOOKED → CHECKED_IN → IN_CONSULTATION → DONE
    ├──→ CANCELLED
    └──→ NO_SHOW
 ```
 
-- **Booking** claims the slot with one atomic conditional update, so two patients cannot book the same slot.
-- **Starting a consultation** takes a PostgreSQL advisory lock per doctor, so a doctor can have only one active consultation.
-- **Wait estimate** is computed from the current state on every request: the time left in the active consultation (the doctor's average length minus time elapsed, with a small floor if it overruns), then each waiting patient is placed after the previous one, never earlier than their own slot time. Patients who check in after their slot time rejoin behind those already waiting.
-- Stale bookings from earlier days are ignored, so they do not inflate today's estimates.
+### Queue Optimization Logic
 
-## Project structure
+MediFlow calculates waiting times dynamically using the current appointment and consultation states.
 
-```
+1. **Atomic Booking:** An atomic conditional database update prevents two patients from booking the same slot.
+2. **Consultation Locking:** PostgreSQL advisory transaction locks ensure that a doctor handles only one active consultation at a time.
+3. **Dynamic Wait Estimation:** The system calculates the remaining duration of an active consultation and estimates waiting times for patients in the queue.
+4. **Slot-Time Awareness:** Patients are not assigned an estimated start earlier than their scheduled slot time.
+5. **Late Check-ins:** Patients checking in after their scheduled time are placed behind patients already waiting.
+6. **Stale Booking Handling:** Bookings from previous days are excluded from today's queue estimates.
+
+Waiting-time estimates use each doctor's average consultation duration, with a small minimum allowance when an active consultation overruns.
+
+## Project Structure
+
+```text
 MEDIFLOW/
-├── prisma/                 # schema and migrations
+│
+├── prisma/
+│   ├── schema.prisma
+│   └── migrations/
+│
 ├── src/
-│   ├── app.js, server.js   # Express app and entry point
-│   ├── controllers/        # appointments, doctors, login, registration
+│   ├── app.js
+│   ├── server.js
+│   │
+│   ├── config/
+│   ├── controllers/
 │   ├── routes/
-│   ├── middleware/         # auth, role check, error handling
-│   ├── seed-doctors.js     # demo doctors
-│   └── seed-slots.js       # demo slots
-└── frontend/               # React + Vite app
-    └── src/pages/          # Landing, Login, Register, Doctors, Slots,
-                            # MyAppointments, QueueTracking, Doctor*
+│   ├── middleware/
+│   │
+│   ├── seed-doctors.js
+│   └── seed-slots.js
+│
+├── frontend/
+│   ├── src/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   └── ...
+│   ├── public/
+│   └── ...
+│
+├── .env.example
+├── package.json
+└── README.md
 ```
 
-## Getting started
+## Getting Started
 
-**Requirements:** Node.js 18+ and a PostgreSQL database.
+### Prerequisites
 
-### 1. Backend
+- Node.js 18 or later.
+- PostgreSQL database.
+- npm.
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/syneadityaa/MEDIFLOW.git
+cd MEDIFLOW-AI
+```
+
+### 2. Backend Setup
+
+Install dependencies:
 
 ```bash
 npm install
-cp .env.example .env        # then edit the values
-npx prisma generate
-npx prisma migrate deploy   # or: npx prisma migrate dev
-SEED_PASSWORD=choose_a_password npm run seed:doctors
-npm run seed:slots
-npm run dev                 # http://localhost:3000
 ```
 
-### 2. Frontend
+Create your environment file:
+
+```bash
+cp .env.example .env
+```
+
+Configure the required environment variables in `.env`.
+
+Generate Prisma Client:
+
+```bash
+npx prisma generate
+```
+
+Apply database migrations:
+
+```bash
+npx prisma migrate deploy
+```
+
+Seed demo doctors:
+
+```bash
+SEED_PASSWORD=choose_a_password npm run seed:doctors
+```
+
+Seed appointment slots:
+
+```bash
+npm run seed:slots
+```
+
+Start the backend:
+
+```bash
+npm run dev
+```
+
+Backend runs at:
+
+```text
+http://localhost:3000
+```
+
+### 3. Frontend Setup
+
+Open a separate terminal:
 
 ```bash
 cd frontend
-cp .env.example .env
 npm install
-npm run dev                 # http://localhost:5173
 ```
 
-### Environment variables
+Create the frontend environment file:
 
-**Backend (`.env`)**
+```bash
+cp .env.example .env
+```
+
+Configure the API URL:
+
+```env
+VITE_API_URL=http://localhost:3000/api
+```
+
+Start the frontend:
+
+```bash
+npm run dev
+```
+
+Frontend runs at:
+
+```text
+http://localhost:5173
+```
+
+## Environment Variables
+
+### Backend
 
 | Variable | Description |
 |---|---|
-| `DATABASE_URL` | PostgreSQL connection string |
-| `JWT_SECRET` | Long random string used to sign tokens |
-| `PORT` | Server port (default `3000`) |
-| `SEED_PASSWORD` | Password for the seeded demo doctors (required when `NODE_ENV=production`) |
-| `NO_SHOW_GRACE_MINS` | Minutes after slot start before a no-show can be recorded (default `10`, `0` disables) |
+| `DATABASE_URL` | PostgreSQL connection string, typically pooled |
+| `DIRECT_URL` | Direct PostgreSQL connection string for migrations |
+| `JWT_SECRET` | Secret used to sign authentication tokens |
+| `PORT` | Backend server port (default: 3000) |
+| `SEED_PASSWORD` | Password assigned to seeded demo doctors; required in production |
+| `NO_SHOW_GRACE_MINS` | Grace period before marking a patient as no-show (default: 10; 0 disables the delay) |
 
-**Frontend (`frontend/.env`)**
+### Frontend
 
 | Variable | Description |
 |---|---|
-| `VITE_API_URL` | Backend base URL, **ending in `/api`**, e.g. `http://localhost:3000/api`. It is baked in at build time. |
+| `VITE_API_URL` | Backend API base URL ending in `/api` |
 
-### Demo accounts
+Example:
 
-After seeding, doctors log in with an email like `asha.doctor@test.com` (every seeded doctor uses the `<firstname>.doctor@test.com` pattern) and the password you set in `SEED_PASSWORD`. Patients register through the app.
+```env
+VITE_API_URL=https://your-backend-url.onrender.com/api
+```
 
-Slots are seeded for today (a few near-term ones) and the next two days. Re-run `npm run seed:slots` to refresh them before a demo.
+**Note:** Vite environment variables are embedded during the frontend build process. Configure them before deployment.
 
-## API overview
+Never commit `.env` files or expose production credentials.
 
-All routes are under `/api`. Routes marked 🔒 need an `Authorization: Bearer <token>` header.
+## Demo Accounts
 
-| Method | Route | Role | Purpose |
+Demo doctors are created through the database seeding process.
+
+Doctor email addresses follow this pattern:
+
+```text
+firstname.doctor@test.com
+```
+
+For example:
+
+```text
+asha.doctor@test.com
+```
+
+All seeded doctors use the password configured through `SEED_PASSWORD`.
+
+Patients can create their own accounts through the registration page.
+
+Appointment slots are generated for the current day and the following two days. Re-run the slot seeding command before a demonstration to refresh upcoming slots.
+
+## API Documentation
+
+All API routes are prefixed with `/api`.
+
+Routes marked with 🔒 require a valid JWT token in the Authorization header:
+
+```http
+Authorization: Bearer <token>
+```
+
+| Method | Endpoint | Access | Description |
 |---|---|---|---|
-| POST | `/register` | public | Register a patient |
-| POST | `/login` | public | Log in, returns a JWT |
-| GET | `/doctors` | public | List doctors (`?specialty=`, paging, sorting) |
-| GET | `/doctors/:doctorId/slots` | public | A doctor's available slots |
-| GET | `/doctors/:doctorId/queue` | public | Live queue and wait estimates |
-| POST | `/appointments` 🔒 | patient | Book a slot |
-| GET | `/appointments/mine` 🔒 | patient | List my appointments |
-| PATCH | `/appointments/:id/check-in` 🔒 | patient | Check in |
-| PATCH | `/appointments/:id/cancel` 🔒 | patient | Cancel |
-| GET | `/appointments/doctor/today` 🔒 | doctor | Today's appointments |
-| GET | `/appointments/doctor/:id` 🔒 | doctor | Appointment details |
-| PATCH | `/appointments/:id/start` 🔒 | doctor | Start consultation |
-| PATCH | `/appointments/:id/complete` 🔒 | doctor | Complete consultation |
-| PATCH | `/appointments/:id/no-show` 🔒 | doctor | Mark no-show |
+| POST | `/register` | Public | Register a patient |
+| POST | `/login` | Public | Authenticate a user |
+| GET | `/doctors` | Public | List and search doctors |
+| GET | `/doctors/:doctorId/slots` | Public | Get available slots |
+| GET | `/doctors/:doctorId/queue` | Public | Get live queue and wait estimates |
+| POST | `/appointments` | 🔒 Patient | Book an appointment |
+| GET | `/appointments/mine` | 🔒 Patient | Get personal appointments |
+| PATCH | `/appointments/:id/check-in` | 🔒 Patient | Check in |
+| PATCH | `/appointments/:id/cancel` | 🔒 Patient | Cancel an appointment |
+| GET | `/appointments/doctor/today` | 🔒 Doctor | View today's appointments |
+| GET | `/appointments/doctor/:id` | 🔒 Doctor | Get appointment details |
+| PATCH | `/appointments/:id/start` | 🔒 Doctor | Start consultation |
+| PATCH | `/appointments/:id/complete` | 🔒 Doctor | Complete consultation |
+| PATCH | `/appointments/:id/no-show` | 🔒 Doctor | Mark patient as no-show |
 
-A `GET /health` route checks the database connection.
+### Health Check
+
+```http
+GET /health
+```
+
+Checks backend availability and database connectivity.
 
 ## Deployment
 
-- **Backend** (e.g. Render): build `npm install && npm run build`, release `npm run migrate:deploy`, start `npm start`. Set `DATABASE_URL`, `JWT_SECRET` and `SEED_PASSWORD`. Use the direct (non-pooled) database URL for migrations.
-- **Frontend** (e.g. Vercel or Netlify): root directory `frontend`, build `npm run build`, output `dist`. Set `VITE_API_URL` before building. `vercel.json` and `public/_redirects` already provide the single-page-app fallback.
+MediFlow is deployed using:
 
-## Known limitations
+| Component | Platform |
+|---|---|
+| Frontend | Vercel |
+| Backend | Render |
+| Database | Neon PostgreSQL |
 
-- Slots of cancelled or no-show appointments are not released, so they cannot be rebooked.
-- Wait estimates use a fixed average per doctor, not learned from history.
-- No admin interface, notifications, or automated tests yet.
+### Backend Deployment
 
-## Roadmap
+Build command:
 
-- Learn each doctor's average consultation time from completed appointments
-- Release slots on cancellation
-- Email or SMS alerts when a patient is next in line
-- Admin analytics (daily volume, average wait, no-show rate)
-- Automated tests for booking races and queue estimates
+```bash
+npm install && npm run build
+```
+
+Migration command:
+
+```bash
+npm run migrate:deploy
+```
+
+Start command:
+
+```bash
+npm start
+```
+
+Configure the required production environment variables in Render.
+
+Use the direct database connection for migrations where required.
+
+### Frontend Deployment
+
+Configure Vercel with:
+
+| Setting | Value |
+|---|---|
+| Root Directory | `frontend` |
+| Framework | Vite |
+| Build Command | `npm run build` |
+| Output Directory | `dist` |
+
+Set `VITE_API_URL` to the deployed backend API URL before building.
+
+The project includes SPA fallback configuration for client-side routing.
+
+## Known Limitations
+
+- Cancelled and no-show appointments do not release their slots for rebooking.
+- Waiting-time estimates use a fixed average consultation duration per doctor rather than historical learning.
+- No dedicated admin dashboard currently.
+- Email and SMS notifications are not implemented.
+- Automated test coverage is not yet available.
+
+## Future Improvements
+
+- Dynamically learn consultation durations from completed appointments.
+- Release appointment slots when bookings are cancelled.
+- Email and SMS notifications when patients are approaching their turn.
+- Admin dashboard with appointment analytics and queue statistics.
+- Automated tests for concurrent bookings and queue calculations.
 
 ## Author
 
-Built by [Aditya Raj](https://github.com/syneadityaa).
+**Aditya Raj**
+
+B.Tech Computer Science & Engineering (AI & ML)
+
+GitHub: [@syneadityaa](https://github.com/syneadityaa)
+
+---
+
+*Built as a full-stack healthcare technology project focused on improving appointment management and reducing uncertainty around clinic waiting times.*
