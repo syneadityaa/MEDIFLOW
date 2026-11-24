@@ -9,7 +9,9 @@
     "build": "prisma generate",
     "migrate:deploy": "prisma migrate deploy",
     "seed:doctors": "node src/seed-doctors.js",
-    "seed:slots": "node src/seed-slots.js"
+    "seed:slots": "node src/seed-slots.js",
+    "test": "dotenv -e .env.test -- vitest run",
+    "test:watch": "dotenv -e .env.test -- vitest"
   },
   "repository": {
     "type": "git",
@@ -31,11 +33,16 @@
     "dotenv": "^18.0.8",
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
-    "tailwindcss": "^4.3.3",
-    "prisma": "^6.19.3"
+    "prisma": "^6.19.3",
+    "tailwindcss": "^4.3.3"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
-    
+    "dotenv-cli": "^11.1.0",
+    "nodemon": "^3.1.14",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.1"
+  },
+  "vitest": {
+    "globals": true
   }
 }
