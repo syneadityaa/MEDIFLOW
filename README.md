@@ -4,7 +4,7 @@
 
 ### Book a doctor. Know your wait. Skip the guesswork.
 
-A full-stack clinic appointment platform with a **live queue** and **estimated waiting times**, so patients stop sitting in waiting rooms wondering "how long will this take?"
+A full-stack clinic appointment platform with a **live queue, estimated waiting times, and an integrated AI assistant**, so patients can manage appointments and get answers about the platform without the guesswork.
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Open_App-0f766e?style=for-the-badge&logo=vercel&logoColor=white)](https://mediflow-delta-seven.vercel.app)
 [![API Health](https://img.shields.io/badge/API-Health_Check-1d4ed8?style=for-the-badge&logo=render&logoColor=white)](https://mediflow-backend-pue4.onrender.com/health)
@@ -16,6 +16,9 @@ A full-stack clinic appointment platform with a **live queue** and **estimated w
 ![Express](https://img.shields.io/badge/Express_5-000000?style=flat-square&logo=express&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma_6-2d3748?style=flat-square&logo=prisma&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169e1?style=flat-square&logo=postgresql&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
+![Gemini](https://img.shields.io/badge/Google_Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
+![FAISS](https://img.shields.io/badge/FAISS-Vector_Search-0467DF?style=flat-square)
 ![Vitest](https://img.shields.io/badge/Tested_with-Vitest-6e9f18?style=flat-square&logo=vitest&logoColor=white)
 
 </div>
@@ -30,10 +33,12 @@ A full-stack clinic appointment platform with a **live queue** and **estimated w
 |---|---|
 | 🧑‍⚕️ **Two roles** | Patients book and track. Doctors run the day. |
 | ⏱️ **Live queue** | Position and estimated wait, refreshed automatically every 15 seconds. |
+| 🤖 **AI assistant** | An integrated RAG chatbot answers MediFlow-related questions using project documentation. |
+| 📚 **Grounded responses** | Gemini embeddings and FAISS retrieve relevant information before generating answers. |
 | 🔒 **No double booking** | Slots are claimed with an atomic database update, so two patients cannot take the same one. |
 | 🧵 **Safe consultations** | A per-doctor database lock guarantees only one active consultation at a time. |
 | ✅ **Tested** | 40+ automated API tests with Vitest and Supertest. |
-| 🚀 **Deployed** | React on Vercel, Express on Render, PostgreSQL on Neon. |
+| 🚀 **Deployed** | React on Vercel, Express and FastAPI on Render, PostgreSQL on Neon. |
 
 <!--
 SCREENSHOTS: add 3-4 images to a docs/ folder, then uncomment this block.
@@ -43,6 +48,7 @@ SCREENSHOTS: add 3-4 images to a docs/ folder, then uncomment this block.
   <img src="docs/queue.png" width="48%" alt="Live queue tracking" />
   <img src="docs/doctor-dashboard.png" width="48%" alt="Doctor dashboard" />
   <img src="docs/appointments.png" width="48%" alt="My appointments" />
+  <img src="docs/ai-chatbot.png" width="48%" alt="AI chatbot" />
 </div>
 -->
 
@@ -54,6 +60,8 @@ Booking a doctor is easy. The uncertain part is what happens after you arrive: n
 
 MediFlow connects **booking** and **waiting**. Patients see where they stand in the queue and a realistic estimate. Doctors get one place to check patients in, start consultations and close them out.
 
+It also includes an AI assistant that helps users understand MediFlow's features and workflows through information retrieved from project documentation.
+
 > **Honest by design:** wait times are *estimates* based on slot times and each doctor's average consultation length. They are not guarantees, and they describe the wait **at the clinic**, not travel time.
 
 ---
@@ -61,17 +69,64 @@ MediFlow connects **booking** and **waiting**. Patients see where they stand in 
 ## 🧭 What you can do
 
 ### 👤 Patients
+
 - Register and log in securely
 - Search doctors by specialty and browse available slots
 - Book, check in, or cancel an appointment
 - See appointment history, newest first
 - Follow the **live queue** with position and estimated wait
+- Ask the integrated AI assistant questions about MediFlow
 
 ### 🩺 Doctors
+
 - A dashboard of today's appointments that refreshes itself
 - A detailed view of each appointment with a status timeline
 - Start and complete consultations
 - Mark a **no-show**, allowed only after the slot start plus a configurable grace period
+
+---
+
+## 🤖 AI assistant — RAG integration
+
+MediFlow includes an AI-powered assistant built using **Retrieval-Augmented Generation (RAG)**. It helps users understand the platform by retrieving relevant information from MediFlow documentation before generating answers.
+
+### What it can do
+
+- Answer questions about MediFlow features and workflows
+- Explain appointment booking, check-in and queue management
+- Retrieve relevant information from the project knowledge base
+- Provide source references for retrieved information
+- Generate workflow flowcharts when appropriate
+- Handle general conversational prompts
+
+### How it works
+
+1. A patient sends a question through the chatbot in the MediFlow dashboard.
+2. The React frontend sends the request to the Express backend.
+3. The Express backend authenticates the patient and forwards the request to the FastAPI RAG service.
+4. The RAG service converts the question into an embedding using Google's Gemini embedding model.
+5. FAISS searches the vector index for relevant documentation.
+6. Retrieved context is passed to Gemini to generate a grounded response.
+7. The answer and available source references are returned to the frontend through the backend.
+
+### AI technology
+
+| Component | Technology |
+|---|---|
+| AI service | Python, FastAPI |
+| Embeddings | Google Gemini Embedding API |
+| Vector search | FAISS |
+| Response generation | Google Gemini API |
+| Backend integration | Node.js, Express |
+| Frontend integration | React |
+
+### AI safety
+
+The assistant is designed specifically for MediFlow-related information. It does not provide medical diagnosis, treatment recommendations or medication advice.
+
+Responses depend on the available project documentation. If the knowledge base does not contain enough information, the assistant is designed to communicate that limitation.
+
+**Separate RAG project:** [MediFlow RAG Assistant](https://github.com/syneadityaa/MediFlow-RAG-Assistant)
 
 ---
 
@@ -87,6 +142,8 @@ The interesting part of this project is not the screens but the problems underne
 | Wait times that are wrong or absurd | Estimates are computed from the current state on every call, not stored. An overrunning consultation assumes a small remaining time instead of zero, and stale bookings from earlier days are ignored. |
 | Late arrivals unfairly jumping the queue | Patients who check in after their slot time rejoin behind those already waiting. |
 | Unauthorized actions | JWT authentication plus role-based middleware. A patient cannot call doctor routes, and a doctor can only act on their own appointments. |
+| AI responses without relevant context | RAG retrieves relevant documentation using Gemini embeddings and FAISS before generating an answer. |
+| Unauthorized AI service requests | The Express backend authenticates patients and uses a shared service token for communication with the FastAPI service. |
 
 ### Appointment lifecycle
 
@@ -112,27 +169,50 @@ stateDiagram-v2
 
 ## 🏗️ Architecture
 
+### Full-stack application and AI integration
+
 ```mermaid
-flowchart LR
-    A[React + Vite<br/>Vercel] -->|REST + JWT| B[Express 5 API<br/>Render]
-    B -->|Prisma ORM| C[(PostgreSQL<br/>Neon)]
+flowchart TD
+    A[React + Vite Frontend<br/>Vercel]
+    B[Express 5 Backend<br/>Render]
+    C[(PostgreSQL<br/>Neon)]
+    D[FastAPI RAG Service<br/>Render]
+    E[Gemini Embedding API]
+    F[FAISS Vector Index]
+    G[Gemini LLM API]
+
+    A -->|REST API + JWT| B
+    B -->|Prisma ORM| C
+
+    B -->|Authenticated AI Request| D
+    D --> E
+    E --> F
+    F -->|Retrieved Context| G
+    G -->|Grounded Response| D
+    D -->|Answer + Sources| B
+    B --> A
 ```
 
-```
+### Main project structure
+
+```text
 MEDIFLOW/
 ├── prisma/            # schema and migrations
 ├── src/
 │   ├── app.js         # Express app
 │   ├── controllers/   # appointments, doctors, login, registration
-│   ├── routes/
+│   ├── routes/        # API routes, including AI chat
 │   ├── middleware/    # auth, role check, error handling
 │   ├── seed-doctors.js
 │   └── seed-slots.js
 ├── test/              # Vitest + Supertest API tests
-└── frontend/          # React app
-    └── src/pages/     # Landing, Login, Register, Doctors, Slots,
-                       # MyAppointments, QueueTracking, Doctor*
+└── frontend/
+    └── src/
+        ├── components/ # AI chatbot and shared components
+        └── pages/      # application pages
 ```
+
+The AI service is maintained separately in the [MediFlow RAG Assistant repository](https://github.com/syneadityaa/MediFlow-RAG-Assistant).
 
 ---
 
@@ -143,9 +223,13 @@ MEDIFLOW/
 | Frontend | React 19, Vite, React Router, Tailwind CSS 4 |
 | Backend | Node.js, Express 5 |
 | Database | PostgreSQL (Neon), Prisma 6 |
-| Auth | JWT, bcryptjs, role-based access control |
+| Authentication | JWT, bcryptjs, role-based access control |
+| AI service | Python, FastAPI |
+| AI / LLM | Google Gemini API |
+| Embeddings | Gemini Embedding API |
+| Vector search | FAISS |
 | Testing | Vitest, Supertest |
-| Deployment | Vercel (frontend), Render (backend) |
+| Deployment | Vercel (frontend), Render (backend and AI service) |
 
 ---
 
@@ -185,6 +269,10 @@ npm run dev                     # http://localhost:5173
 | `SEED_PASSWORD` | backend | Password for seeded demo doctors. Required in production. |
 | `NO_SHOW_GRACE_MINS` | backend | Minutes after slot start before a no-show is allowed. Default `10`, `0` disables it. |
 | `VITE_API_URL` | frontend | Backend URL **ending in `/api`**. It is baked in at build time. |
+| `RAG_SERVICE_URL` | backend | URL of the FastAPI RAG service |
+| `RAG_SERVICE_TOKEN` | backend and AI service | Shared secret used to authenticate backend-to-AI-service requests |
+
+**Important:** Keep API keys, JWT secrets and service tokens private. Never commit `.env` files or secret values to GitHub.
 
 ### Try it as a doctor
 
@@ -225,16 +313,35 @@ All routes live under `/api`. 🔒 means a `Bearer` token is required.
 | PATCH | `/appointments/:id/start` 🔒 | doctor | Start consultation |
 | PATCH | `/appointments/:id/complete` 🔒 | doctor | Complete consultation |
 | PATCH | `/appointments/:id/no-show` 🔒 | doctor | Mark no-show |
+| POST | `/ai/chat` 🔒 | patient | Ask the integrated MediFlow AI assistant |
 
-`GET /health` checks the database connection.
+`GET /health` checks the main backend database connection.
+
+The FastAPI RAG service also provides internal health, document and chat endpoints. It is intended to communicate with the main backend rather than be used directly by patients.
 
 ---
 
 ## ☁️ Deployment
 
-**Backend (Render):** build `npm install && npm run build`, release `npm run migrate:deploy`, start `npm start`. Set `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET` and `SEED_PASSWORD`.
+**Frontend (Vercel):**
+- Root directory: `frontend`
+- Build command: `npm run build`
+- Output directory: `dist`
+- Environment variable: `VITE_API_URL`
 
-**Frontend (Vercel):** root directory `frontend`, build `npm run build`, output `dist`. Set `VITE_API_URL` before building. `vercel.json` and `public/_redirects` handle client-side routing.
+**Main Backend (Render):**
+- Build command: `npm install && npm run build`
+- Release command: `npm run migrate:deploy`
+- Start command: `npm start`
+- Required environment variables include database credentials, JWT configuration and RAG service connection details.
+
+**RAG API (Render):**
+- Python FastAPI service.
+- Start command: `uvicorn api:app --host 0.0.0.0 --port $PORT`
+- Uses Gemini API credentials and a shared service authentication token.
+- Provides document retrieval and AI chat functionality to the main MediFlow backend.
+
+The AI service is maintained in the [MediFlow RAG Assistant repository](https://github.com/syneadityaa/MediFlow-RAG-Assistant).
 
 ---
 
@@ -245,6 +352,9 @@ I would rather list these than hide them:
 - Slots of cancelled or no-show appointments are not released, so they cannot be rebooked.
 - Estimates use a fixed average consultation time per doctor and do not yet learn from history.
 - There is no admin dashboard and no email or SMS notifications.
+- AI responses depend on the information available in the MediFlow documentation and may not cover every possible question.
+- The AI assistant is limited to MediFlow-related information and is not intended for medical advice.
+- The RAG service depends on external Gemini API availability.
 
 ## 🛣️ Roadmap
 
@@ -253,6 +363,7 @@ I would rather list these than hide them:
 - [ ] Email or SMS alert when a patient is next in line
 - [ ] Admin analytics: daily volume, average wait, no-show rate
 - [ ] Concurrency and queue-calculation tests
+- [ ] Expand the AI knowledge base and improve retrieval quality
 
 ---
 
@@ -260,7 +371,7 @@ I would rather list these than hide them:
 
 **Aditya Raj** · B.Tech Computer Science & Engineering (AI & ML)
 
-I built MediFlow end to end: product design, database schema, REST API, React interface, tests and deployment. I am looking for a software engineering role where I can keep building products like this.
+I built MediFlow end to end: product design, database schema, REST API, React interface, AI integration, tests and deployment. I am looking for a software engineering role where I can keep building products like this.
 
 [![GitHub](https://img.shields.io/badge/GitHub-syneadityaa-181717?style=for-the-badge&logo=github)](https://github.com/syneadityaa)
 
