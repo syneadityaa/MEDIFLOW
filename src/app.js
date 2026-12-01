@@ -7,6 +7,7 @@ const authenticateToken = require("./middleware/auth.middleware");
 const authorizeRole = require("./middleware/authorizeRole");
 const doctorRoutes = require("./routes/routes.doctors");
 const appointmentRoutes = require("./routes/routes.appointments");
+const aiRoutes = require("./routes/routes.ai");
 const cors = require("cors");
 
 
@@ -64,6 +65,7 @@ app.use('/api', registerationRoutes);
 app.use("/api/login", loginRoutes);
 app.use("/api/doctors", doctorRoutes);
 app.use("/api/appointments", appointmentRoutes);
+app.use("/api/ai", aiRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

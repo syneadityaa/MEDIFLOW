@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../services/api";
+import AIChatbot from "../components/AIChatbot";
 
 function formatDate(value) {
   const date = new Date(value);
@@ -353,6 +354,8 @@ export default function PatientDashboard() {
           </div>
         </div>
       </div>
+
+      <AIChatbot />
     </main>
   );
 }
